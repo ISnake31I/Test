@@ -164,11 +164,19 @@ html {
 }
 
 /* В вертикальном режиме опускаем окно настроек ниже перепрыгнувшей кнопки */
+/* В вертикальном режиме растягиваем верхнюю плашку на всю ширину и опускаем меню */
 @media (max-width: 440px) {
+    .badge:first-child {
+        width: 100%;
+        justify-content: space-between;
+        padding: 0 14px;
+    }
+
     #settings {
         top: calc(max(12px, env(safe-area-inset-top)) + 86px);
     }
 }
+
 
 #settings.open {
     display: flex;

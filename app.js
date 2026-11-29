@@ -242,7 +242,7 @@ wheel.addEventListener('touchmove', (e) => {
 }, { passive: false });
 
 function returnWheelToCenter() {
-    wheel.style.transition = 'transform 0.28s cubic-bezier(0.22, 1.35, 0.45, 1)';
+    wheel.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
     wheel.style.transform = 'rotate(0deg)';
     state.s = 0;
 }
