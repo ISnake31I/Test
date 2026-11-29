@@ -9,6 +9,7 @@
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -21,7 +22,7 @@ html {
     background: var(--bg);
     color: #fff;
     overflow: hidden;
-    touch-action: manipulation;
+    touch-action: none;
 }
 
 #cam-wrap {
@@ -83,9 +84,10 @@ html {
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     z-index: 40;
     pointer-events: none;
 }
@@ -96,24 +98,24 @@ html {
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(255, 255, 255, 0.14);
     height: 36px;
-    padding: 0 10px;
+    padding: 0 12px;
     border-radius: 10px;
     font-size: 12px;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     pointer-events: auto;
     white-space: nowrap;
 }
 
 .badge:last-child {
     padding: 0 4px;
-    flex-shrink: 0;
+    margin-left: auto;
 }
 
 .brand {
     font-weight: 800;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.8px;
     color: var(--neon);
     text-shadow: 0 0 10px var(--neon);
 }
@@ -123,14 +125,14 @@ html {
     border: none;
     color: #fff;
     height: 28px;
-    padding: 0 10px;
+    padding: 0 12px;
     border-radius: 7px;
     cursor: pointer;
     font-size: 12px;
     font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     white-space: nowrap;
     transition: 0.15s;
 }
@@ -140,32 +142,13 @@ html {
     filter: brightness(1.15);
 }
 
-/* Компактная подгонка верхней плашки для вертикального экрана iPhone */
-@media (max-width: 430px) {
-    .badge {
-        padding: 0 8px;
-        gap: 5px;
-        font-size: 11px;
-    }
-
-    .brand {
-        font-size: 11px;
-        letter-spacing: 0.3px;
-    }
-
-    .btn-icon {
-        padding: 0 8px;
-        font-size: 11px;
-    }
-}
-
 /* Панель настроек */
 #settings {
     position: fixed;
-    top: calc(max(12px, env(safe-area-inset-top)) + 42px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 44px);
     right: max(12px, env(safe-area-inset-right));
     width: min(320px, calc(100vw - 24px));
-    max-height: calc(100dvh - 70px);
+    max-height: calc(100dvh - 105px);
     overflow-y: auto;
     background: var(--glass);
     backdrop-filter: blur(18px);
@@ -178,6 +161,13 @@ html {
     flex-direction: column;
     gap: 9px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+}
+
+/* В вертикальном режиме опускаем окно настроек ниже перепрыгнувшей кнопки */
+@media (max-width: 440px) {
+    #settings {
+        top: calc(max(12px, env(safe-area-inset-top)) + 86px);
+    }
 }
 
 #settings.open {
@@ -244,6 +234,7 @@ input[type="color"] {
     position: absolute;
     bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px);
     pointer-events: auto;
+    touch-action: none;
     display: flex;
     gap: 12px;
 }
@@ -259,11 +250,12 @@ input[type="color"] {
 #arrows-box {
     display: flex;
     gap: 12px;
+    touch-action: none;
 }
 
 .t-btn {
-    width: 64px;
-    height: 64px;
+    width: 66px;
+    height: 66px;
     border-radius: 50%;
     background: var(--glass);
     border: 2px solid rgba(255, 255, 255, 0.22);
@@ -274,38 +266,85 @@ input[type="color"] {
     justify-content: center;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    transition: transform 0.08s, border-color 0.08s, box-shadow 0.08s;
+    touch-action: none;
+    transition: transform 0.08s ease-out;
 }
 
-/* Честная подсветка при мультитаче */
 .t-btn.pressed {
-    border-color: var(--neon);
-    background: rgba(157, 0, 255, 0.22);
-    box-shadow: 0 0 18px var(--neon);
-    transform: scale(0.93);
+    transform: scale(0.92);
 }
 
+/* Спортивный 3-спицевый руль с нулевой меткой и плавным автовозвратом */
 #wheel {
-    width: 116px;
-    height: 116px;
+    width: 132px;
+    height: 132px;
     border-radius: 50%;
-    border: 3px solid var(--neon);
-    background: var(--glass);
+    border: 11px solid #1b1b26;
+    outline: 2px solid var(--neon);
+    background: radial-gradient(circle, rgba(20, 20, 30, 0.9) 26%, transparent 28%);
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9), 0 0 18px rgba(157, 0, 255, 0.35);
     position: relative;
     touch-action: none;
     display: none;
     align-items: center;
     justify-content: center;
+    will-change: transform;
 }
 
-#wheel::after {
+/* Нулевая гоночная метка сверху обода */
+#wheel::before {
     content: '';
-    width: 12px;
-    height: 38px;
-    background: var(--neon);
-    border-radius: 6px;
     position: absolute;
-    top: 8px;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 11px;
+    background: var(--neon);
+    box-shadow: 0 0 8px var(--neon);
+    border-radius: 2px;
+    z-index: 3;
+}
+
+/* Центральная ступица SD */
+#wheel::after {
+    content: 'SD';
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #14141e;
+    border: 2px solid var(--neon);
+    color: var(--neon);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+}
+
+/* Горизонтальные и нижняя спицы руля */
+.wheel-spoke-h {
+    position: absolute;
+    width: 100%;
+    height: 10px;
+    background: linear-gradient(90deg, #1b1b26, #2a2a3a, #1b1b26);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+}
+
+.wheel-spoke-v {
+    position: absolute;
+    width: 10px;
+    height: 50%;
+    background: linear-gradient(180deg, #2a2a3a, #1b1b26);
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
 }
 
 .hud-bottom {
