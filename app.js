@@ -15,11 +15,12 @@ const customPowerRow = document.getElementById('customPowerRow');
 const customPwrVal = document.getElementById('customPwrVal');
 const customPwrLbl = document.getElementById('customPwrLbl');
 const gyroVal = document.getElementById('gyroVal');
+const steerMaxVal = document.getElementById('steerMaxVal');
 const neonColor = document.getElementById('neonColor');
 const headlightColor = document.getElementById('headlightColor');
 const touchMode = document.getElementById('touchMode');
 
-// Добавляем спицы внутрь спортивного руля автоматически
+// Спицы спортивного руля
 const wheel = document.getElementById('wheel');
 wheel.innerHTML = '<div class="wheel-spoke-h"></div><div class="wheel-spoke-v"></div>';
 
@@ -31,6 +32,7 @@ function loadSavedSettings() {
             if (saved.speedMode) speedMode.value = saved.speedMode;
             if (saved.customPwr) customPwrVal.value = saved.customPwr;
             if (saved.gyro !== undefined) gyroVal.value = saved.gyro;
+            if (saved.steerMax) steerMaxVal.value = saved.steerMax;
             if (saved.neon) neonColor.value = saved.neon;
             if (saved.headlight) headlightColor.value = saved.headlight;
             if (saved.touch) {
@@ -51,13 +53,13 @@ function saveSettingsToStorage() {
             speedMode: speedMode.value,
             customPwr: customPwrVal.value,
             gyro: gyroVal.value,
+            steerMax: steerMaxVal.value,
             neon: neonColor.value,
             headlight: headlightColor.value,
             touch: touchMode.value
         }));
     } catch (e) { }
 }
-
 btnCfg.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = settingsBox.classList.toggle('open');
@@ -95,6 +97,7 @@ aaMode.addEventListener('change', () => {
 
 function applySettings() {
     document.getElementById('gyroLbl').innerText = gyroVal.value;
+    document.getElementById('steerMaxLbl').innerText = steerMaxVal.value;
     customPwrLbl.innerText = customPwrVal.value;
 
     camImg.classList.remove('aa-off', 'aa-soft', 'aa-fsr', 'aa-dlss');
@@ -132,6 +135,7 @@ function applySettings() {
             cmd: 'cfg',
             cam: camPreset.value,
             gyro: Number(gyroVal.value),
+            steerMax: Number(steerMaxVal.value),
             pwr: getActivePower(),
             neon: neonColor.value,
             headlight: headlightColor.value
@@ -142,6 +146,7 @@ function applySettings() {
 speedMode.addEventListener('change', applySettings);
 customPwrVal.addEventListener('input', applySettings);
 gyroVal.addEventListener('input', applySettings);
+steerMaxVal.addEventListener('input', applySettings);
 neonColor.addEventListener('input', applySettings);
 headlightColor.addEventListener('input', applySettings);
 
@@ -182,12 +187,10 @@ function connectWS() {
     };
     ws.onclose = () => setTimeout(connectWS, 1500);
 }
-
 const keys = {};
 window.addEventListener('keydown', (e) => { keys[e.code] = true; });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-// Независимая мультитач-подсветка и обработка нажатий для каждой кнопки в Safari iOS
 function setBtnGlow(el, active) {
     if (active) {
         el.classList.add('pressed');
@@ -223,9 +226,12 @@ bindTouchBtn('btn-brake', 't', -100);
 bindTouchBtn('btn-left', 's', -100);
 bindTouchBtn('btn-right', 's', 100);
 
-// Спортивный руль: поворот на пол-оборота (±180°) без перескоков в нижней точке
+// Спортивный руль с живым возвратом колёс за 0.95s
 let lastTouchAngle = null;
 let currentWheelAngle = 0;
+let isWheelReturning = false;
+const RETURN_DURATION_MS = 950;
+const RETURN_STEP_DEG = (135 / RETURN_DURATION_MS) * 20;
 
 function getTouchAngle(touch) {
     const r = wheel.getBoundingClientRect();
@@ -236,6 +242,7 @@ function getTouchAngle(touch) {
 
 wheel.addEventListener('touchstart', (e) => {
     e.preventDefault();
+    isWheelReturning = false;
     wheel.style.transition = 'none';
     const touch = e.targetTouches.item(0) || e.touches.item(0);
     lastTouchAngle = getTouchAngle(touch);
@@ -247,35 +254,38 @@ wheel.addEventListener('touchmove', (e) => {
     const touch = e.targetTouches.item(0) || e.touches.item(0);
     const newAngle = getTouchAngle(touch);
 
-    // Вычисляем плавное приращение угла без скачка через ±180°
     let delta = newAngle - lastTouchAngle;
     if (delta > 180) delta -= 360;
     if (delta < -180) delta += 360;
     lastTouchAngle = newAngle;
 
-    // Ограничиваем ход на 135° в каждую сторону (-135° .. +135°)
     currentWheelAngle = Math.max(-135, Math.min(135, currentWheelAngle + delta));
     wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
     state.s = Math.round((currentWheelAngle / 135) * 100);
-
 }, { passive: false });
 
 function returnWheelToCenter() {
     lastTouchAngle = null;
-    currentWheelAngle = 0;
-    wheel.style.transition = 'transform 0.95s cubic-bezier(0.16, 1, 0.3, 1)';
-    wheel.style.transform = 'rotate(0deg)';
-    state.s = 0;
+    isWheelReturning = true;
 }
-
 wheel.addEventListener('touchend', returnWheelToCenter);
 wheel.addEventListener('touchcancel', returnWheelToCenter);
-
 
 window.addEventListener('gamepadconnected', (e) => { gpIndex = e.gamepad.index; updateInputMode(); });
 window.addEventListener('gamepaddisconnected', () => { gpIndex = null; updateInputMode(); });
 
 setInterval(() => {
+    if (isWheelReturning) {
+        if (Math.abs(currentWheelAngle) <= RETURN_STEP_DEG) {
+            currentWheelAngle = 0;
+            isWheelReturning = false;
+        } else {
+            currentWheelAngle += currentWheelAngle > 0 ? -RETURN_STEP_DEG : RETURN_STEP_DEG;
+        }
+        wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
+        state.s = Math.round((currentWheelAngle / 135) * 100);
+    }
+
     if (gpIndex !== null) {
         const gps = navigator.getGamepads();
         const gp = gps ? gps[gpIndex] : null;
@@ -296,9 +306,10 @@ setInterval(() => {
 
     const maxPower = getActivePower() / 100;
     const finalT = Math.round(state.t * maxPower);
+    const maxAngle = Number(steerMaxVal.value);
 
     document.getElementById('val-t').innerText = `${finalT}%`;
-    document.getElementById('val-s').innerText = `${Math.round(state.s * 0.35)}°`;
+    document.getElementById('val-s').innerText = `${Math.round((state.s / 100) * maxAngle)}°`;
 
     if (ws && ws.readyState === 1) {
         ws.send(JSON.stringify({ cmd: 'drv', t: finalT, s: state.s }));
