@@ -253,19 +253,21 @@ wheel.addEventListener('touchmove', (e) => {
     if (delta < -180) delta += 360;
     lastTouchAngle = newAngle;
 
-    // Ограничиваем ход ровно в пол-оборота в каждую сторону (-180° .. +180°)
-    currentWheelAngle = Math.max(-180, Math.min(180, currentWheelAngle + delta));
+    // Ограничиваем ход на 135° в каждую сторону (-135° .. +135°)
+    currentWheelAngle = Math.max(-135, Math.min(135, currentWheelAngle + delta));
     wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
-    state.s = Math.round((currentWheelAngle / 180) * 100);
+    state.s = Math.round((currentWheelAngle / 135) * 100);
+
 }, { passive: false });
 
 function returnWheelToCenter() {
     lastTouchAngle = null;
     currentWheelAngle = 0;
-    wheel.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
+    wheel.style.transition = 'transform 0.75s cubic-bezier(0.16, 1, 0.3, 1)';
     wheel.style.transform = 'rotate(0deg)';
     state.s = 0;
 }
+
 wheel.addEventListener('touchend', returnWheelToCenter);
 wheel.addEventListener('touchcancel', returnWheelToCenter);
 
