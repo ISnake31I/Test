@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SnakeDev // Supra GT-300 HUD</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- Видеопоток с камеры Supra -->
+  <div id="cam-wrap">
+    <div id="no-signal">КАМЕРА ОТКЛЮЧЕНА (ЭКОНОМИЯ ЗАРЯДА)</div>
+    <img id="cam" class="cam-off aa-off" alt="">
+  </div>
+
+  <!-- Верхняя панель статуса -->
+  <div class="hud-top">
+    <div class="badge">
+      <span class="brand">SNAKEDEV</span>
+      <span id="bat">🔋 100%</span>
+      <span id="ping">📶 LOCAL</span>
+      <span id="input-mode">⌨️ ПК</span>
+    </div>
+    <div class="badge">
+      <button type="button" class="btn-icon" id="btn-cfg">⚙️ Настройки</button>
+    </div>
+  </div>
+
+  <!-- Выпадающая панель настроек -->
+  <div id="settings">
+    <div class="row">
+      <span class="lbl">Камера:</span>
+      <select id="camPreset">
+        <option value="off" selected>ВЫКЛ (Экономия)</option>
+        <option value="sport">SPORT (60 FPS)</option>
+        <option value="high">HIGH (30 FPS)</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span class="lbl">Сглаживание:</span>
+      <select id="aaMode" disabled>
+        <option value="off" selected>ВЫКЛ (Пиксели)</option>
+        <option value="soft">Билинейное (Soft)</option>
+        <option value="fsr">FSR 1.0 (Резкость)</option>
+        <option value="dlss">DLSS Ultra (Макс)</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span class="lbl">Мощность:</span>
+      <select id="speedMode">
+        <option value="100">SPORT (100%)</option>
+        <option value="65">DRIFT (65%)</option>
+        <option value="35">CHILL (35%)</option>
+        <option value="custom">CUSTOM (Свой %)</option>
+      </select>
+    </div>
+
+    <!-- Ползунок кастомной мощности (появляется при выборе CUSTOM, шаг 5%) -->
+    <div class="row" id="customPowerRow" style="display: none;">
+      <span class="lbl">Своя мощь (<b id="customPwrLbl">80</b>%):</span>
+      <input type="range" id="customPwrVal" min="10" max="100" step="5" value="80">
+    </div>
+
+    <div class="row">
+      <span class="lbl">Гироскоп (<b id="gyroLbl">45</b>%):</span>
+      <input type="range" id="gyroVal" min="0" max="100" step="5" value="45">
+    </div>
+
+    <div class="row">
+      <span class="lbl">Неон (дно):</span>
+      <input type="color" id="neonColor" value="#9d00ff">
+    </div>
+
+    <div class="row">
+      <span class="lbl">Передние фары:</span>
+      <input type="color" id="headlightColor" value="#ffffff">
+    </div>
+
+    <div class="row">
+      <span class="lbl">Тач-руль:</span>
+      <select id="touchMode">
+        <option value="arrows">Стрелки</option>
+        <option value="wheel">Руль</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Сенсорные кнопки для телефона -->
+  <div id="touch-ui">
+    <div class="ctrl-zone left-zone">
+      <div id="arrows-box">
+        <div class="t-btn" id="btn-left">◀</div>
+        <div class="t-btn" id="btn-right">▶</div>
+      </div>
+      <div id="wheel"></div>
+    </div>
+    <div class="ctrl-zone right-zone">
+      <div class="t-btn" id="btn-brake">▼</div>
+      <div class="t-btn" id="btn-gas">▲</div>
+    </div>
+  </div>
+
+  <!-- Нижняя строка телеметрии -->
+  <div class="hud-bottom">
+    <span>ГАЗ: <b id="val-t">0%</b></span>
+    <span>РУЛЬ: <b id="val-s">0°</b></span>
+    <span>РЕЖИМ: <b id="val-mode">SPORT</b></span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
