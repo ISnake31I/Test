@@ -263,7 +263,7 @@ wheel.addEventListener('touchmove', (e) => {
 function returnWheelToCenter() {
     lastTouchAngle = null;
     currentWheelAngle = 0;
-    wheel.style.transition = 'transform 0.75s cubic-bezier(0.16, 1, 0.3, 1)';
+    wheel.style.transition = 'transform 0.95s cubic-bezier(0.16, 1, 0.3, 1)';
     wheel.style.transform = 'rotate(0deg)';
     state.s = 0;
 }
