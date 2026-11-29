@@ -223,31 +223,52 @@ bindTouchBtn('btn-brake', 't', -100);
 bindTouchBtn('btn-left', 's', -100);
 bindTouchBtn('btn-right', 's', 100);
 
-// Спортивный руль с плавным пружинным автовозвратом в центр
+// Спортивный руль: поворот на пол-оборота (±180°) без перескоков в нижней точке
+let lastTouchAngle = null;
+let currentWheelAngle = 0;
+
+function getTouchAngle(touch) {
+    const r = wheel.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    return Math.atan2(touch.clientY - cy, touch.clientX - cx) * 180 / Math.PI;
+}
+
 wheel.addEventListener('touchstart', (e) => {
     e.preventDefault();
-    wheel.style.transition = 'none'; // Мгновенный отклик за пальцем
+    wheel.style.transition = 'none';
+    const touch = e.targetTouches.item(0) || e.touches.item(0);
+    lastTouchAngle = getTouchAngle(touch);
 }, { passive: false });
 
 wheel.addEventListener('touchmove', (e) => {
     e.preventDefault();
+    if (lastTouchAngle === null) return;
     const touch = e.targetTouches.item(0) || e.touches.item(0);
-    const r = wheel.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    const angle = Math.atan2(touch.clientY - cy, touch.clientX - cx) * 180 / Math.PI + 90;
-    const norm = Math.max(-110, Math.min(110, angle > 180 ? angle - 360 : angle));
-    wheel.style.transform = `rotate(${norm}deg)`;
-    state.s = Math.round((norm / 110) * 100);
+    const newAngle = getTouchAngle(touch);
+
+    // Вычисляем плавное приращение угла без скачка через ±180°
+    let delta = newAngle - lastTouchAngle;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    lastTouchAngle = newAngle;
+
+    // Ограничиваем ход ровно в пол-оборота в каждую сторону (-180° .. +180°)
+    currentWheelAngle = Math.max(-180, Math.min(180, currentWheelAngle + delta));
+    wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
+    state.s = Math.round((currentWheelAngle / 180) * 100);
 }, { passive: false });
 
 function returnWheelToCenter() {
+    lastTouchAngle = null;
+    currentWheelAngle = 0;
     wheel.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
     wheel.style.transform = 'rotate(0deg)';
     state.s = 0;
 }
 wheel.addEventListener('touchend', returnWheelToCenter);
 wheel.addEventListener('touchcancel', returnWheelToCenter);
+
 
 window.addEventListener('gamepadconnected', (e) => { gpIndex = e.gamepad.index; updateInputMode(); });
 window.addEventListener('gamepaddisconnected', () => { gpIndex = null; updateInputMode(); });
