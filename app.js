@@ -2,11 +2,8 @@ let ws = null;
 let gpIndex = null;
 const state = { t: 0, s: 0 };
 const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-
-// Память сглаживания отдельно для каждого режима камеры (изначально везде ВЫКЛ)
 let aaPerCam = { sport: 'off', high: 'off' };
 
-// Элементы интерфейса
 const btnCfg = document.getElementById('btn-cfg');
 const settingsBox = document.getElementById('settings');
 const camImg = document.getElementById('cam');
@@ -22,132 +19,120 @@ const neonColor = document.getElementById('neonColor');
 const headlightColor = document.getElementById('headlightColor');
 const touchMode = document.getElementById('touchMode');
 
-// Загрузка сохранённых настроек при старте
 function loadSavedSettings() {
-    try {
-        const saved = JSON.parse(localStorage.getItem('snakedev_supra_cfg'));
-        if (saved) {
-            if (saved.aaPerCam) aaPerCam = Object.assign(aaPerCam, saved.aaPerCam);
-            if (saved.speedMode) speedMode.value = saved.speedMode;
-            if (saved.customPwr) customPwrVal.value = saved.customPwr;
-            if (saved.gyro !== undefined) gyroVal.value = saved.gyro;
-            if (saved.neon) neonColor.value = saved.neon;
-            if (saved.headlight) headlightColor.value = saved.headlight;
-            if (saved.touch) {
-                touchMode.value = saved.touch;
-                const isArrows = touchMode.value === 'arrows';
-                document.getElementById('arrows-box').style.display = isArrows ? 'flex' : 'none';
-                document.getElementById('wheel').style.display = isArrows ? 'none' : 'flex';
-            }
-        }
-    } catch (e) { }
-
-    // Камера при старте всегда выключена
-    camPreset.value = 'off';
+  try {
+    const saved = JSON.parse(localStorage.getItem('snakedev_supra_cfg'));
+    if (saved) {
+      if (saved.aaPerCam) aaPerCam = Object.assign(aaPerCam, saved.aaPerCam);
+      if (saved.speedMode) speedMode.value = saved.speedMode;
+      if (saved.customPwr) customPwrVal.value = saved.customPwr;
+      if (saved.gyro !== undefined) gyroVal.value = saved.gyro;
+      if (saved.neon) neonColor.value = saved.neon;
+      if (saved.headlight) headlightColor.value = saved.headlight;
+      if (saved.touch) {
+        touchMode.value = saved.touch;
+        const isArrows = touchMode.value === 'arrows';
+        document.getElementById('arrows-box').style.display = isArrows ? 'flex' : 'none';
+        document.getElementById('wheel').style.display = isArrows ? 'none' : 'flex';
+      }
+    }
+  } catch (e) {}
+  camPreset.value = 'off';
 }
 
-// Сохранение настроек в память браузера
 function saveSettingsToStorage() {
-    try {
-        localStorage.setItem('snakedev_supra_cfg', JSON.stringify({
-            aaPerCam: aaPerCam,
-            speedMode: speedMode.value,
-            customPwr: customPwrVal.value,
-            gyro: gyroVal.value,
-            neon: neonColor.value,
-            headlight: headlightColor.value,
-            touch: touchMode.value
-        }));
-    } catch (e) { }
+  try {
+    localStorage.setItem('snakedev_supra_cfg', JSON.stringify({
+      aaPerCam: aaPerCam,
+      speedMode: speedMode.value,
+      customPwr: customPwrVal.value,
+      gyro: gyroVal.value,
+      neon: neonColor.value,
+      headlight: headlightColor.value,
+      touch: touchMode.value
+    }));
+  } catch (e) {}
 }
 
-// Открытие / закрытие меню настроек
 btnCfg.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const isOpen = settingsBox.classList.toggle('open');
-    btnCfg.classList.toggle('active', isOpen);
+  e.stopPropagation();
+  const isOpen = settingsBox.classList.toggle('open');
+  btnCfg.classList.toggle('active', isOpen);
 });
 
 document.addEventListener('click', (e) => {
-    if (!settingsBox.contains(e.target) && e.target !== btnCfg) {
-        settingsBox.classList.remove('open');
-        btnCfg.classList.remove('active');
-    }
+  if (!settingsBox.contains(e.target) && e.target !== btnCfg) {
+    settingsBox.classList.remove('open');
+    btnCfg.classList.remove('active');
+  }
 });
 
-// Получить актуальный процент мощности
 function getActivePower() {
-    return speedMode.value === 'custom' ? Number(customPwrVal.value) : Number(speedMode.value);
+  return speedMode.value === 'custom' ? Number(customPwrVal.value) : Number(speedMode.value);
 }
 
-// При переключении режима камеры подтягиваем её личную настройку сглаживания
 camPreset.addEventListener('change', () => {
-    if (camPreset.value === 'off') {
-        aaMode.value = 'off';
-        aaMode.disabled = true;
-    } else {
-        aaMode.disabled = false;
-        aaMode.value = aaPerCam[camPreset.value] || 'off';
-    }
-    applySettings();
+  if (camPreset.value === 'off') {
+    aaMode.value = 'off';
+    aaMode.disabled = true;
+  } else {
+    aaMode.disabled = false;
+    aaMode.value = aaPerCam[camPreset.value] || 'off';
+  }
+  applySettings();
 });
 
-// При изменении сглаживания запоминаем его для текущего режима камеры
 aaMode.addEventListener('change', () => {
-    if (camPreset.value !== 'off') {
-        aaPerCam[camPreset.value] = aaMode.value;
-    }
-    applySettings();
+  if (camPreset.value !== 'off') {
+    aaPerCam[camPreset.value] = aaMode.value;
+  }
+  applySettings();
 });
 
-// Применение и отправка всех настроек на ESP32
 function applySettings() {
-    document.getElementById('gyroLbl').innerText = gyroVal.value;
-    customPwrLbl.innerText = customPwrVal.value;
+  document.getElementById('gyroLbl').innerText = gyroVal.value;
+  customPwrLbl.innerText = customPwrVal.value;
 
-    // Применяем выбранный режим сглаживания к видеопотоку
-    camImg.classList.remove('aa-off', 'aa-soft', 'aa-fsr', 'aa-dlss');
-    camImg.classList.add('aa-' + aaMode.value);
+  camImg.classList.remove('aa-off', 'aa-soft', 'aa-fsr', 'aa-dlss');
+  camImg.classList.add('aa-' + aaMode.value);
 
-    // Режим мощности
-    if (speedMode.value === 'custom') {
-        customPowerRow.style.display = 'flex';
-        document.getElementById('val-mode').innerText = `CUSTOM (${customPwrVal.value}%)`;
-    } else {
-        customPowerRow.style.display = 'none';
-        const speedNames = { '100': 'SPORT', '65': 'DRIFT', '35': 'CHILL' };
-        document.getElementById('val-mode').innerText = speedNames[speedMode.value] || 'SPORT';
+  if (speedMode.value === 'custom') {
+    customPowerRow.style.display = 'flex';
+    document.getElementById('val-mode').innerText = `CUSTOM (${customPwrVal.value}%)`;
+  } else {
+    customPowerRow.style.display = 'none';
+    const speedNames = { '100': 'SPORT', '65': 'DRIFT', '35': 'CHILL' };
+    document.getElementById('val-mode').innerText = speedNames[speedMode.value] || 'SPORT';
+  }
+
+  if (camPreset.value === 'off') {
+    aaMode.value = 'off';
+    aaMode.disabled = true;
+    camImg.classList.add('cam-off');
+    noSignal.style.display = 'block';
+    noSignal.innerText = 'КАМЕРА ОТКЛЮЧЕНА (ЭКОНОМИЯ ЗАРЯДА)';
+    if (location.hostname) camImg.removeAttribute('src');
+  } else {
+    aaMode.disabled = false;
+    camImg.classList.remove('cam-off');
+    noSignal.innerText = 'SNAKEDEV // ПОДКЛЮЧЕНИЕ КАМЕРЫ SUPRA...';
+    if (location.hostname && !camImg.getAttribute('src')) {
+      camImg.src = `http://${location.hostname}:81/stream`;
     }
+  }
 
-    // Управление режимом камеры
-    if (camPreset.value === 'off') {
-        aaMode.value = 'off';
-        aaMode.disabled = true;
-        camImg.classList.add('cam-off');
-        noSignal.style.display = 'block';
-        noSignal.innerText = 'КАМЕРА ОТКЛЮЧЕНА (ЭКОНОМИЯ ЗАРЯДА)';
-        if (location.hostname) camImg.removeAttribute('src');
-    } else {
-        aaMode.disabled = false;
-        camImg.classList.remove('cam-off');
-        noSignal.innerText = 'SNAKEDEV // ПОДКЛЮЧЕНИЕ КАМЕРЫ SUPRA...';
-        if (location.hostname && !camImg.getAttribute('src')) {
-            camImg.src = `http://${location.hostname}:81/stream`;
-        }
-    }
+  saveSettingsToStorage();
 
-    saveSettingsToStorage();
-
-    if (ws && ws.readyState === 1) {
-        ws.send(JSON.stringify({
-            cmd: 'cfg',
-            cam: camPreset.value,
-            gyro: Number(gyroVal.value),
-            pwr: getActivePower(),
-            neon: neonColor.value,
-            headlight: headlightColor.value
-        }));
-    }
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({
+      cmd: 'cfg',
+      cam: camPreset.value,
+      gyro: Number(gyroVal.value),
+      pwr: getActivePower(),
+      neon: neonColor.value,
+      headlight: headlightColor.value
+    }));
+  }
 }
 
 speedMode.addEventListener('change', applySettings);
@@ -156,112 +141,120 @@ gyroVal.addEventListener('input', applySettings);
 neonColor.addEventListener('input', applySettings);
 headlightColor.addEventListener('input', applySettings);
 
-// Переключение сенсорного руля
 touchMode.addEventListener('change', () => {
-    const isArrows = touchMode.value === 'arrows';
-    document.getElementById('arrows-box').style.display = isArrows ? 'flex' : 'none';
-    document.getElementById('wheel').style.display = isArrows ? 'none' : 'flex';
-    saveSettingsToStorage();
+  const isArrows = touchMode.value === 'arrows';
+  document.getElementById('arrows-box').style.display = isArrows ? 'flex' : 'none';
+  document.getElementById('wheel').style.display = isArrows ? 'none' : 'flex';
+  saveSettingsToStorage();
 });
 
 function updateInputMode() {
-    const touchUI = document.getElementById('touch-ui');
-    const modeLabel = document.getElementById('input-mode');
+  const touchUI = document.getElementById('touch-ui');
+  const modeLabel = document.getElementById('input-mode');
 
-    if (gpIndex !== null) {
-        touchUI.style.display = 'none';
-        modeLabel.innerText = '🎮 DS4';
-    } else if (isTouch) {
-        touchUI.style.display = 'block';
-        modeLabel.innerText = '📱 Тач';
-    } else {
-        touchUI.style.display = 'none';
-        modeLabel.innerText = '⌨️ ПК';
-    }
+  if (gpIndex !== null) {
+    touchUI.style.display = 'none';
+    modeLabel.innerText = '🎮 DS4';
+  } else if (isTouch) {
+    touchUI.style.display = 'block';
+    modeLabel.innerText = '📱 Тач';
+  } else {
+    touchUI.style.display = 'none';
+    modeLabel.innerText = '⌨️ ПК';
+  }
 }
 
 function connectWS() {
-    if (!location.hostname) return;
-    camImg.onload = () => { noSignal.style.display = 'none'; };
+  if (!location.hostname || location.hostname.includes('github.io')) return;
+  camImg.onload = () => { noSignal.style.display = 'none'; };
 
-    ws = new WebSocket(`ws://${location.hostname}:82`);
-    ws.onopen = () => { applySettings(); };
-    ws.onmessage = (e) => {
-        const data = JSON.parse(e.data);
-        if (data.bat !== undefined) {
-            document.getElementById('bat').innerText = `🔋 ${data.bat}%`;
-        }
-    };
-    ws.onclose = () => setTimeout(connectWS, 1500);
+  ws = new WebSocket(`ws://${location.hostname}:82`);
+  ws.onopen = () => { applySettings(); };
+  ws.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+    if (data.bat !== undefined) {
+      document.getElementById('bat').innerText = `🔋 ${data.bat}%`;
+    }
+  };
+  ws.onclose = () => setTimeout(connectWS, 1500);
 }
 
-// Клавиатура ПК
 const keys = {};
 window.addEventListener('keydown', (e) => { keys[e.code] = true; });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-// Сенсорные кнопки
+// Независимая подсветка и срабатывание каждой кнопки при мультитаче
 function bindTouchBtn(id, prop, val) {
-    const el = document.getElementById(id);
-    el.addEventListener('touchstart', (e) => { e.preventDefault(); state[prop] = val; });
-    el.addEventListener('touchend', (e) => { e.preventDefault(); state[prop] = 0; });
+  const el = document.getElementById(id);
+  const press = (e) => {
+    e.preventDefault();
+    state[prop] = val;
+    el.classList.add('pressed');
+  };
+  const release = (e) => {
+    e.preventDefault();
+    if (state[prop] === val) state[prop] = 0;
+    el.classList.remove('pressed');
+  };
+  el.addEventListener('touchstart', press, { passive: false });
+  el.addEventListener('touchend', release, { passive: false });
+  el.addEventListener('touchcancel', release, { passive: false });
 }
 bindTouchBtn('btn-gas', 't', 100);
 bindTouchBtn('btn-brake', 't', -100);
 bindTouchBtn('btn-left', 's', -100);
 bindTouchBtn('btn-right', 's', 100);
 
-// Виртуальный руль
+// Виртуальный руль (поддержка мультитача: ищем палец, который касается именно руля)
 const wheel = document.getElementById('wheel');
 wheel.addEventListener('touchmove', (e) => {
-    e.preventDefault();
-    const touch = e.touches.item(0);
-    const r = wheel.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    const angle = Math.atan2(touch.clientY - cy, touch.clientX - cx) * 180 / Math.PI + 90;
-    const norm = Math.max(-90, Math.min(90, angle > 180 ? angle - 360 : angle));
-    wheel.style.transform = `rotate(${norm}deg)`;
-    state.s = Math.round((norm / 90) * 100);
-});
+  e.preventDefault();
+  const touch = e.targetTouches.item(0) || e.touches.item(0);
+  const r = wheel.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const angle = Math.atan2(touch.clientY - cy, touch.clientX - cx) * 180 / Math.PI + 90;
+  const norm = Math.max(-90, Math.min(90, angle > 180 ? angle - 360 : angle));
+  wheel.style.transform = `rotate(${norm}deg)`;
+  state.s = Math.round((norm / 90) * 100);
+}, { passive: false });
+
 wheel.addEventListener('touchend', () => {
-    wheel.style.transform = 'rotate(0deg)';
-    state.s = 0;
+  wheel.style.transform = 'rotate(0deg)';
+  state.s = 0;
 });
 
-// DualShock 4
 window.addEventListener('gamepadconnected', (e) => { gpIndex = e.gamepad.index; updateInputMode(); });
 window.addEventListener('gamepaddisconnected', () => { gpIndex = null; updateInputMode(); });
 
-// Главный цикл опроса (50 Гц)
 setInterval(() => {
-    if (gpIndex !== null) {
-        const gps = navigator.getGamepads();
-        const gp = gps ? gps[gpIndex] : null;
-        if (gp) {
-            const r2 = gp.buttons.at(7);
-            const l2 = gp.buttons.at(6);
-            const lx = gp.axes.at(0) || 0;
-            const gas = r2 ? r2.value : 0;
-            const brake = l2 ? l2.value : 0;
-            const stick = Math.abs(lx) > 0.08 ? lx : 0;
-            state.t = Math.round((gas - brake) * 100);
-            state.s = Math.round(stick * 100);
-        }
-    } else if (!isTouch) {
-        state.t = (keys['KeyW'] || keys['ArrowUp'] ? 100 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 100 : 0);
-        state.s = (keys['KeyD'] || keys['ArrowRight'] ? 100 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 100 : 0);
+  if (gpIndex !== null) {
+    const gps = navigator.getGamepads();
+    const gp = gps ? gps[gpIndex] : null;
+    if (gp) {
+      const r2 = gp.buttons.at(7);
+      const l2 = gp.buttons.at(6);
+      const lx = gp.axes.at(0) || 0;
+      const gas = r2 ? r2.value : 0;
+      const brake = l2 ? l2.value : 0;
+      const stick = Math.abs(lx) > 0.08 ? lx : 0;
+      state.t = Math.round((gas - brake) * 100);
+      state.s = Math.round(stick * 100);
     }
+  } else if (!isTouch) {
+    state.t = (keys['KeyW'] || keys['ArrowUp'] ? 100 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 100 : 0);
+    state.s = (keys['KeyD'] || keys['ArrowRight'] ? 100 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 100 : 0);
+  }
 
-    const maxPower = getActivePower() / 100;
-    const finalT = Math.round(state.t * maxPower);
+  const maxPower = getActivePower() / 100;
+  const finalT = Math.round(state.t * maxPower);
 
-    document.getElementById('val-t').innerText = `${finalT}%`;
-    document.getElementById('val-s').innerText = `${Math.round(state.s * 0.35)}°`;
+  document.getElementById('val-t').innerText = `${finalT}%`;
+  document.getElementById('val-s').innerText = `${Math.round(state.s * 0.35)}°`;
 
-    if (ws && ws.readyState === 1) {
-        ws.send(JSON.stringify({ cmd: 'drv', t: finalT, s: state.s }));
-    }
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({ cmd: 'drv', t: finalT, s: state.s }));
+  }
 }, 20);
 
 loadSavedSettings();
