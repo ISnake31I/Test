@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SnakeDev // Supra GT-300 HUD</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
   <!-- Видеопоток с камеры Supra -->
@@ -27,7 +29,10 @@
     </div>
   </div>
 
-  <!-- Выпадающая панель настроек -->
+  <!-- Подсказка клавиш в левом верхнем углу (только на ПК и с DS4) -->
+  <div id="key-hints"></div>
+
+  <!-- Полупрозрачная адаптивная 2-колоночная панель настроек -->
   <div id="settings">
     <div class="row">
       <span class="lbl">Камера:</span>
@@ -58,7 +63,6 @@
       </select>
     </div>
 
-    <!-- Ползунок кастомной мощности (шаг 5%) -->
     <div class="row" id="customPowerRow" style="display: none;">
       <span class="lbl">Своя мощь (<b id="customPwrLbl">80</b>%):</span>
       <input type="range" id="customPwrVal" min="10" max="100" step="5" value="80">
@@ -74,33 +78,34 @@
       <input type="range" id="steerMaxVal" min="15" max="45" step="5" value="35">
     </div>
 
-    <!-- Переключатель и выбор режима неона -->
     <div class="row">
       <span class="lbl">Неон (дно):</span>
-      <div class="ctrl-inline">
-        <input type="checkbox" id="neonOn" checked>
-        <select id="neonMode" style="width: 115px;">
-          <option value="static" selected>Статика</option>
-          <option value="breath">Дыхание</option>
-          <option value="rainbow">Радуга</option>
-          <option value="police">Аварийка</option>
-        </select>
-      </div>
+      <select id="neonMode">
+        <option value="off">Выкл</option>
+        <option value="static" selected>Статика</option>
+        <option value="breath">Дыхание</option>
+        <option value="flow">Перелив (Волна)</option>
+        <option value="police">Мигалки</option>
+      </select>
     </div>
 
-    <!-- Выбор цвета неона (показывается только для Статики и Дыхания) -->
     <div class="row" id="neonColorRow">
       <span class="lbl">Цвет неона:</span>
       <input type="color" id="neonColor" value="#9d00ff">
     </div>
 
-    <!-- Переключатель и цвет передних фар -->
     <div class="row">
       <span class="lbl">Передние фары:</span>
-      <div class="ctrl-inline">
-        <input type="checkbox" id="headOn" checked>
-        <input type="color" id="headlightColor" value="#ffffff">
-      </div>
+      <select id="headMode">
+        <option value="off">Выкл</option>
+        <option value="on" selected>Постоянный</option>
+        <option value="strobe">Стробоскоп</option>
+      </select>
+    </div>
+
+    <div class="row" id="headColorRow">
+      <span class="lbl">Цвет фар:</span>
+      <input type="color" id="headlightColor" value="#ffffff">
     </div>
 
     <div class="row">
@@ -110,10 +115,26 @@
         <option value="wheel">Руль</option>
       </select>
     </div>
+
+    <div class="row">
+      <span class="lbl">Прозрачность (<b id="btnOpLbl">85</b>%):</span>
+      <input type="range" id="btnOpacityVal" min="35" max="100" step="5" value="85">
+    </div>
   </div>
 
-  <!-- Сенсорные кнопки для телефона -->
+  <!-- Сенсорные кнопки для телефона (скрываются на ПК, с DS4 и при открытых настройках) -->
   <div id="touch-ui">
+    <!-- Игровая векторная кнопка фар -->
+    <button type="button" class="t-btn light-quick-btn active" id="btn-lights" title="Фары">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 6H9a6 6 0 0 0 0 12h4c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z" />
+        <line x1="18" y1="8" x2="22" y2="7" />
+        <line x1="18" y1="12" x2="22" y2="12" />
+        <line x1="18" y1="16" x2="22" y2="17" />
+      </svg>
+    </button>
+
     <div class="ctrl-zone left-zone">
       <div id="arrows-box">
         <div class="t-btn" id="btn-left">◀</div>
@@ -136,4 +157,5 @@
 
   <script src="app.js"></script>
 </body>
+
 </html>

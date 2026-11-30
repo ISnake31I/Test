@@ -3,9 +3,12 @@ let gpIndex = null;
 const state = { t: 0, s: 0 };
 const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 let aaPerCam = { sport: 'off', high: 'off' };
+let lastActiveHeadMode = 'on';
 
 const btnCfg = document.getElementById('btn-cfg');
 const settingsBox = document.getElementById('settings');
+const touchUI = document.getElementById('touch-ui');
+const keyHints = document.getElementById('key-hints');
 const camImg = document.getElementById('cam');
 const noSignal = document.getElementById('no-signal');
 const camPreset = document.getElementById('camPreset');
@@ -16,13 +19,19 @@ const customPwrVal = document.getElementById('customPwrVal');
 const customPwrLbl = document.getElementById('customPwrLbl');
 const gyroVal = document.getElementById('gyroVal');
 const steerMaxVal = document.getElementById('steerMaxVal');
-const neonOn = document.getElementById('neonOn');
+
 const neonMode = document.getElementById('neonMode');
 const neonColorRow = document.getElementById('neonColorRow');
 const neonColor = document.getElementById('neonColor');
-const headOn = document.getElementById('headOn');
+
+const headMode = document.getElementById('headMode');
+const headColorRow = document.getElementById('headColorRow');
 const headlightColor = document.getElementById('headlightColor');
+const btnLights = document.getElementById('btn-lights');
+
 const touchMode = document.getElementById('touchMode');
+const btnOpacityVal = document.getElementById('btnOpacityVal');
+const btnOpLbl = document.getElementById('btnOpLbl');
 
 const wheel = document.getElementById('wheel');
 wheel.innerHTML = '<div class="wheel-spoke-h"></div><div class="wheel-spoke-v"></div>';
@@ -36,11 +45,14 @@ function loadSavedSettings() {
             if (saved.customPwr) customPwrVal.value = saved.customPwr;
             if (saved.gyro !== undefined) gyroVal.value = saved.gyro;
             if (saved.steerMax) steerMaxVal.value = saved.steerMax;
-            if (saved.neonOn !== undefined) neonOn.checked = saved.neonOn;
             if (saved.neonMode) neonMode.value = saved.neonMode;
             if (saved.neon) neonColor.value = saved.neon;
-            if (saved.headOn !== undefined) headOn.checked = saved.headOn;
+            if (saved.headMode) {
+                headMode.value = saved.headMode;
+                if (saved.headMode !== 'off') lastActiveHeadMode = saved.headMode;
+            }
             if (saved.headlight) headlightColor.value = saved.headlight;
+            if (saved.btnOp) btnOpacityVal.value = Math.max(35, Number(saved.btnOp));
             if (saved.touch) {
                 touchMode.value = saved.touch;
                 const isArrows = touchMode.value === 'arrows';
@@ -60,28 +72,68 @@ function saveSettingsToStorage() {
             customPwr: customPwrVal.value,
             gyro: gyroVal.value,
             steerMax: steerMaxVal.value,
-            neonOn: neonOn.checked,
             neonMode: neonMode.value,
             neon: neonColor.value,
-            headOn: headOn.checked,
+            headMode: headMode.value,
             headlight: headlightColor.value,
+            btnOp: btnOpacityVal.value,
             touch: touchMode.value
         }));
     } catch (e) { }
 }
 
+function setSettingsOpen(open) {
+    settingsBox.classList.toggle('open', open);
+    btnCfg.classList.toggle('active', open);
+    touchUI.classList.toggle('hidden-by-cfg', open);
+}
+
 btnCfg.addEventListener('click', (e) => {
     e.stopPropagation();
-    const isOpen = settingsBox.classList.toggle('open');
-    btnCfg.classList.toggle('active', isOpen);
+    setSettingsOpen(!settingsBox.classList.contains('open'));
 });
 
 document.addEventListener('click', (e) => {
     if (!settingsBox.contains(e.target) && e.target !== btnCfg) {
-        settingsBox.classList.remove('open');
-        btnCfg.classList.remove('active');
+        setSettingsOpen(false);
     }
 });
+
+let previewTimer = null;
+function startOpacityPreview() {
+    clearTimeout(previewTimer);
+    settingsBox.classList.add('preview-opacity');
+    touchUI.classList.remove('hidden-by-cfg');
+    if (!isTouch && gpIndex === null) touchUI.style.display = 'block';
+}
+
+function endOpacityPreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => {
+        settingsBox.classList.remove('preview-opacity');
+        if (settingsBox.classList.contains('open')) {
+            touchUI.classList.add('hidden-by-cfg');
+        }
+        updateInputMode();
+    }, 300);
+}
+
+btnOpacityVal.addEventListener('touchstart', startOpacityPreview, { passive: true });
+btnOpacityVal.addEventListener('mousedown', startOpacityPreview);
+btnOpacityVal.addEventListener('touchend', endOpacityPreview);
+btnOpacityVal.addEventListener('mouseup', endOpacityPreview);
+btnOpacityVal.addEventListener('change', endOpacityPreview);
+
+function toggleQuickLights() {
+    if (headMode.value === 'off') {
+        headMode.value = lastActiveHeadMode || 'on';
+    } else {
+        lastActiveHeadMode = headMode.value;
+        headMode.value = 'off';
+    }
+    applySettings();
+}
+btnLights.addEventListener('click', toggleQuickLights);
 
 function getActivePower() {
     return speedMode.value === 'custom' ? Number(customPwrVal.value) : Number(speedMode.value);
@@ -108,6 +160,8 @@ function applySettings() {
     document.getElementById('gyroLbl').innerText = gyroVal.value;
     document.getElementById('steerMaxLbl').innerText = steerMaxVal.value;
     customPwrLbl.innerText = customPwrVal.value;
+    btnOpLbl.innerText = btnOpacityVal.value;
+    document.documentElement.style.setProperty('--btn-op', (Number(btnOpacityVal.value) / 100).toFixed(2));
 
     camImg.classList.remove('aa-off', 'aa-soft', 'aa-fsr', 'aa-dlss');
     camImg.classList.add('aa-' + aaMode.value);
@@ -121,11 +175,22 @@ function applySettings() {
         document.getElementById('val-mode').innerText = speedNames[speedMode.value] || 'SPORT';
     }
 
-    // Блокируем выбор режима/цвета неона, если неон выключен тумблером
-    neonMode.disabled = !neonOn.checked;
-    const needColor = neonOn.checked && (neonMode.value === 'static' || neonMode.value === 'breath');
-    neonColorRow.style.display = needColor ? 'flex' : 'none';
-    headlightColor.disabled = !headOn.checked;
+    // Палитра неона остаётся на месте, но становится серой при Выкл или Мигалках
+    const showNeonColor = (neonMode.value === 'static' || neonMode.value === 'breath' || neonMode.value === 'flow');
+    neonColorRow.classList.toggle('disabled', !showNeonColor);
+    neonColor.disabled = !showNeonColor;
+
+    // Палитра фар остаётся на месте, но становится серой при Выкл
+    if (headMode.value !== 'off') {
+        lastActiveHeadMode = headMode.value;
+        headColorRow.classList.remove('disabled');
+        headlightColor.disabled = false;
+        btnLights.classList.add('active');
+    } else {
+        headColorRow.classList.add('disabled');
+        headlightColor.disabled = true;
+        btnLights.classList.remove('active');
+    }
 
     if (camPreset.value === 'off') {
         aaMode.value = 'off';
@@ -152,10 +217,9 @@ function applySettings() {
             gyro: Number(gyroVal.value),
             steerMax: Number(steerMaxVal.value),
             pwr: getActivePower(),
-            neonOn: neonOn.checked,
             neonMode: neonMode.value,
             neon: neonColor.value,
-            headOn: headOn.checked,
+            headMode: headMode.value,
             headlight: headlightColor.value
         }));
     }
@@ -165,11 +229,11 @@ speedMode.addEventListener('change', applySettings);
 customPwrVal.addEventListener('input', applySettings);
 gyroVal.addEventListener('input', applySettings);
 steerMaxVal.addEventListener('input', applySettings);
-neonOn.addEventListener('change', applySettings);
 neonMode.addEventListener('change', applySettings);
 neonColor.addEventListener('input', applySettings);
-headOn.addEventListener('change', applySettings);
+headMode.addEventListener('change', applySettings);
 headlightColor.addEventListener('input', applySettings);
+btnOpacityVal.addEventListener('input', applySettings);
 
 touchMode.addEventListener('change', () => {
     const isArrows = touchMode.value === 'arrows';
@@ -179,17 +243,26 @@ touchMode.addEventListener('change', () => {
 });
 
 function updateInputMode() {
-    const touchUI = document.getElementById('touch-ui');
     const modeLabel = document.getElementById('input-mode');
     if (gpIndex !== null) {
         touchUI.style.display = 'none';
         modeLabel.innerText = '🎮 DS4';
+        keyHints.style.display = 'flex';
+        keyHints.innerHTML =
+            '<div class="hint-row"><kbd>R2</kbd> / <kbd>L2</kbd> <span>Газ и тормоз</span></div>' +
+            '<div class="hint-row"><kbd>L-Stick</kbd> <span>Поворот руля</span></div>' +
+            '<div class="hint-row"><kbd>△</kbd> <span>Вкл / выкл фары</span></div>';
     } else if (isTouch) {
         touchUI.style.display = 'block';
         modeLabel.innerText = '📱 Тач';
+        keyHints.style.display = 'none';
     } else {
         touchUI.style.display = 'none';
         modeLabel.innerText = '⌨️ ПК';
+        keyHints.style.display = 'flex';
+        keyHints.innerHTML =
+            '<div class="hint-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑↓←→</kbd> <span>Движение</span></div>' +
+            '<div class="hint-row"><kbd>L</kbd> <span>Вкл / выкл фары</span></div>';
     }
 }
 
@@ -206,7 +279,10 @@ function connectWS() {
 }
 
 const keys = {};
-window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'KeyL' && !e.repeat) toggleQuickLights();
+});
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
 function setBtnGlow(el, active) {
@@ -217,7 +293,7 @@ function setBtnGlow(el, active) {
         el.style.boxShadow = '0 0 18px #9d00ff';
     } else {
         el.classList.remove('pressed');
-        el.style.borderColor = 'rgba(255, 255, 255, 0.22)';
+        el.style.borderColor = 'rgba(255, 255, 255, 0.25)';
         el.style.backgroundColor = 'rgba(15, 15, 24, 0.85)';
         el.style.boxShadow = 'none';
     }
@@ -239,7 +315,7 @@ bindTouchBtn('btn-right', 's', 100);
 let lastTouchAngle = null;
 let currentWheelAngle = 0;
 let isWheelReturning = false;
-const RETURN_DURATION_MS = 500;
+const RETURN_DURATION_MS = 450;
 const RETURN_STEP_DEG = (135 / RETURN_DURATION_MS) * 20;
 
 function getTouchAngle(touch) {
@@ -278,6 +354,7 @@ wheel.addEventListener('touchcancel', returnWheelToCenter);
 window.addEventListener('gamepadconnected', (e) => { gpIndex = e.gamepad.index; updateInputMode(); });
 window.addEventListener('gamepaddisconnected', () => { gpIndex = null; updateInputMode(); });
 
+let lastTriangleState = false;
 setInterval(() => {
     if (isWheelReturning) {
         if (Math.abs(currentWheelAngle) <= RETURN_STEP_DEG) {
@@ -296,12 +373,17 @@ setInterval(() => {
         if (gp) {
             const r2 = gp.buttons.at(7);
             const l2 = gp.buttons.at(6);
+            const tri = gp.buttons.at(3);
             const lx = gp.axes.at(0) || 0;
             const gas = r2 ? r2.value : 0;
             const brake = l2 ? l2.value : 0;
             const stick = Math.abs(lx) > 0.08 ? lx : 0;
             state.t = Math.round((gas - brake) * 100);
             state.s = Math.round(stick * 100);
+
+            const triPressed = tri ? tri.pressed : false;
+            if (triPressed && !lastTriangleState) toggleQuickLights();
+            lastTriangleState = triPressed;
         }
     } else if (!isTouch) {
         state.t = (keys['KeyW'] || keys['ArrowUp'] ? 100 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 100 : 0);
