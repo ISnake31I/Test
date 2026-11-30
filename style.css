@@ -398,3 +398,17 @@ input[type="color"] {
         padding: 3px 6px;
     }
 }
+
+.ctrl-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--neon);
+    cursor: pointer;
+    margin: 0;
+}

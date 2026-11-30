@@ -16,11 +16,14 @@ const customPwrVal = document.getElementById('customPwrVal');
 const customPwrLbl = document.getElementById('customPwrLbl');
 const gyroVal = document.getElementById('gyroVal');
 const steerMaxVal = document.getElementById('steerMaxVal');
+const neonOn = document.getElementById('neonOn');
+const neonMode = document.getElementById('neonMode');
+const neonColorRow = document.getElementById('neonColorRow');
 const neonColor = document.getElementById('neonColor');
+const headOn = document.getElementById('headOn');
 const headlightColor = document.getElementById('headlightColor');
 const touchMode = document.getElementById('touchMode');
 
-// Спицы спортивного руля
 const wheel = document.getElementById('wheel');
 wheel.innerHTML = '<div class="wheel-spoke-h"></div><div class="wheel-spoke-v"></div>';
 
@@ -33,7 +36,10 @@ function loadSavedSettings() {
             if (saved.customPwr) customPwrVal.value = saved.customPwr;
             if (saved.gyro !== undefined) gyroVal.value = saved.gyro;
             if (saved.steerMax) steerMaxVal.value = saved.steerMax;
+            if (saved.neonOn !== undefined) neonOn.checked = saved.neonOn;
+            if (saved.neonMode) neonMode.value = saved.neonMode;
             if (saved.neon) neonColor.value = saved.neon;
+            if (saved.headOn !== undefined) headOn.checked = saved.headOn;
             if (saved.headlight) headlightColor.value = saved.headlight;
             if (saved.touch) {
                 touchMode.value = saved.touch;
@@ -54,12 +60,16 @@ function saveSettingsToStorage() {
             customPwr: customPwrVal.value,
             gyro: gyroVal.value,
             steerMax: steerMaxVal.value,
+            neonOn: neonOn.checked,
+            neonMode: neonMode.value,
             neon: neonColor.value,
+            headOn: headOn.checked,
             headlight: headlightColor.value,
             touch: touchMode.value
         }));
     } catch (e) { }
 }
+
 btnCfg.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = settingsBox.classList.toggle('open');
@@ -94,7 +104,6 @@ aaMode.addEventListener('change', () => {
     }
     applySettings();
 });
-
 function applySettings() {
     document.getElementById('gyroLbl').innerText = gyroVal.value;
     document.getElementById('steerMaxLbl').innerText = steerMaxVal.value;
@@ -111,6 +120,12 @@ function applySettings() {
         const speedNames = { '100': 'SPORT', '65': 'DRIFT', '35': 'CHILL' };
         document.getElementById('val-mode').innerText = speedNames[speedMode.value] || 'SPORT';
     }
+
+    // Блокируем выбор режима/цвета неона, если неон выключен тумблером
+    neonMode.disabled = !neonOn.checked;
+    const needColor = neonOn.checked && (neonMode.value === 'static' || neonMode.value === 'breath');
+    neonColorRow.style.display = needColor ? 'flex' : 'none';
+    headlightColor.disabled = !headOn.checked;
 
     if (camPreset.value === 'off') {
         aaMode.value = 'off';
@@ -137,7 +152,10 @@ function applySettings() {
             gyro: Number(gyroVal.value),
             steerMax: Number(steerMaxVal.value),
             pwr: getActivePower(),
+            neonOn: neonOn.checked,
+            neonMode: neonMode.value,
             neon: neonColor.value,
+            headOn: headOn.checked,
             headlight: headlightColor.value
         }));
     }
@@ -147,7 +165,10 @@ speedMode.addEventListener('change', applySettings);
 customPwrVal.addEventListener('input', applySettings);
 gyroVal.addEventListener('input', applySettings);
 steerMaxVal.addEventListener('input', applySettings);
+neonOn.addEventListener('change', applySettings);
+neonMode.addEventListener('change', applySettings);
 neonColor.addEventListener('input', applySettings);
+headOn.addEventListener('change', applySettings);
 headlightColor.addEventListener('input', applySettings);
 
 touchMode.addEventListener('change', () => {
@@ -160,7 +181,6 @@ touchMode.addEventListener('change', () => {
 function updateInputMode() {
     const touchUI = document.getElementById('touch-ui');
     const modeLabel = document.getElementById('input-mode');
-
     if (gpIndex !== null) {
         touchUI.style.display = 'none';
         modeLabel.innerText = '🎮 DS4';
@@ -176,17 +196,15 @@ function updateInputMode() {
 function connectWS() {
     if (!location.hostname || location.hostname.includes('github.io')) return;
     camImg.onload = () => { noSignal.style.display = 'none'; };
-
     ws = new WebSocket(`ws://${location.hostname}:82`);
     ws.onopen = () => { applySettings(); };
     ws.onmessage = (e) => {
         const data = JSON.parse(e.data);
-        if (data.bat !== undefined) {
-            document.getElementById('bat').innerText = `🔋 ${data.bat}%`;
-        }
+        if (data.bat !== undefined) document.getElementById('bat').innerText = `🔋 ${data.bat}%`;
     };
     ws.onclose = () => setTimeout(connectWS, 1500);
 }
+
 const keys = {};
 window.addEventListener('keydown', (e) => { keys[e.code] = true; });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -207,16 +225,8 @@ function setBtnGlow(el, active) {
 
 function bindTouchBtn(id, prop, val) {
     const el = document.getElementById(id);
-    const press = (e) => {
-        e.preventDefault();
-        state[prop] = val;
-        setBtnGlow(el, true);
-    };
-    const release = (e) => {
-        e.preventDefault();
-        if (state[prop] === val) state[prop] = 0;
-        setBtnGlow(el, false);
-    };
+    const press = (e) => { e.preventDefault(); state[prop] = val; setBtnGlow(el, true); };
+    const release = (e) => { e.preventDefault(); if (state[prop] === val) state[prop] = 0; setBtnGlow(el, false); };
     el.addEventListener('touchstart', press, { passive: false });
     el.addEventListener('touchend', release, { passive: false });
     el.addEventListener('touchcancel', release, { passive: false });
@@ -226,11 +236,10 @@ bindTouchBtn('btn-brake', 't', -100);
 bindTouchBtn('btn-left', 's', -100);
 bindTouchBtn('btn-right', 's', 100);
 
-// Спортивный руль с живым возвратом колёс за 0.95s
 let lastTouchAngle = null;
 let currentWheelAngle = 0;
 let isWheelReturning = false;
-const RETURN_DURATION_MS = 950;
+const RETURN_DURATION_MS = 500;
 const RETURN_STEP_DEG = (135 / RETURN_DURATION_MS) * 20;
 
 function getTouchAngle(touch) {
@@ -253,21 +262,16 @@ wheel.addEventListener('touchmove', (e) => {
     if (lastTouchAngle === null) return;
     const touch = e.targetTouches.item(0) || e.touches.item(0);
     const newAngle = getTouchAngle(touch);
-
     let delta = newAngle - lastTouchAngle;
     if (delta > 180) delta -= 360;
     if (delta < -180) delta += 360;
     lastTouchAngle = newAngle;
-
     currentWheelAngle = Math.max(-135, Math.min(135, currentWheelAngle + delta));
     wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
     state.s = Math.round((currentWheelAngle / 135) * 100);
 }, { passive: false });
 
-function returnWheelToCenter() {
-    lastTouchAngle = null;
-    isWheelReturning = true;
-}
+function returnWheelToCenter() { lastTouchAngle = null; isWheelReturning = true; }
 wheel.addEventListener('touchend', returnWheelToCenter);
 wheel.addEventListener('touchcancel', returnWheelToCenter);
 

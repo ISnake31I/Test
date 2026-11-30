@@ -1,13 +1,11 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SnakeDev // Supra GT-300 HUD</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
   <!-- Видеопоток с камеры Supra -->
@@ -60,7 +58,7 @@
       </select>
     </div>
 
-    <!-- Ползунок кастомной мощности (появляется при выборе CUSTOM, шаг 5%) -->
+    <!-- Ползунок кастомной мощности (шаг 5%) -->
     <div class="row" id="customPowerRow" style="display: none;">
       <span class="lbl">Своя мощь (<b id="customPwrLbl">80</b>%):</span>
       <input type="range" id="customPwrVal" min="10" max="100" step="5" value="80">
@@ -71,19 +69,38 @@
       <input type="range" id="gyroVal" min="0" max="100" step="5" value="45">
     </div>
 
-        <div class="row">
+    <div class="row">
       <span class="lbl">Выворот (<b id="steerMaxLbl">35</b>°):</span>
       <input type="range" id="steerMaxVal" min="15" max="45" step="5" value="35">
     </div>
 
+    <!-- Переключатель и выбор режима неона -->
     <div class="row">
-      <span class="lbl">Неон:</span>
+      <span class="lbl">Неон (дно):</span>
+      <div class="ctrl-inline">
+        <input type="checkbox" id="neonOn" checked>
+        <select id="neonMode" style="width: 115px;">
+          <option value="static" selected>Статика</option>
+          <option value="breath">Дыхание</option>
+          <option value="rainbow">Радуга</option>
+          <option value="police">Аварийка</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Выбор цвета неона (показывается только для Статики и Дыхания) -->
+    <div class="row" id="neonColorRow">
+      <span class="lbl">Цвет неона:</span>
       <input type="color" id="neonColor" value="#9d00ff">
     </div>
 
+    <!-- Переключатель и цвет передних фар -->
     <div class="row">
       <span class="lbl">Передние фары:</span>
-      <input type="color" id="headlightColor" value="#ffffff">
+      <div class="ctrl-inline">
+        <input type="checkbox" id="headOn" checked>
+        <input type="color" id="headlightColor" value="#ffffff">
+      </div>
     </div>
 
     <div class="row">
@@ -119,5 +136,4 @@
 
   <script src="app.js"></script>
 </body>
-
 </html>
