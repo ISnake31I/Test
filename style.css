@@ -555,3 +555,14 @@ input[type="color"] {
         row-gap: 6px;
     }
 }
+
+/* На ПК иконка фары ровно у правого верхнего угла карточки подсказок */
+@media (hover: hover) and (pointer: fine) {
+  .light-top-btn {
+    top: calc(max(12px, env(safe-area-inset-top)) + 46px);
+    left: calc(max(12px, env(safe-area-inset-left)) + 216px);
+  }
+  #key-hints {
+    top: calc(max(12px, env(safe-area-inset-top)) + 44px);
+  }
+}
