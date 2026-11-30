@@ -338,15 +338,20 @@ input[type="color"] {
     transform: scale(0.92);
 }
 
-/* Игровая кнопка фар над правым блоком управления (только для сенсорного экрана) */
+/* Игровая кнопка фар — справа по вертикальному центру экрана */
 .light-quick-btn {
     position: fixed;
     right: max(18px, env(safe-area-inset-right));
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 150px);
+    top: 50%;
+    transform: translateY(-50%);
     width: 52px;
     height: 52px;
     pointer-events: auto;
     cursor: pointer;
+}
+
+.light-quick-btn.pressed {
+    transform: translateY(-50%) scale(0.92);
 }
 
 .light-quick-btn.active {
@@ -470,4 +475,82 @@ input[type="color"] {
     opacity: 0.35;
     filter: grayscale(1);
     pointer-events: none;
+}
+
+/* Двухуровневая карточка клавиш (WASD + разделитель + Стрелки и подпись по центру) */
+.hint-move-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.hint-keys-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.hint-key-group {
+    display: flex;
+    gap: 4px;
+}
+
+.hint-key-group kbd {
+    min-width: 24px;
+    text-align: center;
+}
+
+.hint-alt-line {
+    height: 1.5px;
+    background: linear-gradient(90deg, #b53dff, rgba(255, 255, 255, 0.35));
+    margin: 2px 0;
+}
+
+.hint-move-label {
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+/* Неактивные пункты и пустой слот CUSTOM (не двигает соседей) */
+.row.disabled {
+    opacity: 0.35;
+    filter: grayscale(1);
+    pointer-events: none;
+}
+
+.row.slot-hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+@media (max-width: 540px) {
+    .row.slot-hidden {
+        display: none;
+    }
+}
+
+/* Кнопка ручника (P) — прямо над кнопкой газа ▲ и чуть выше */
+.handbrake-btn {
+    position: fixed;
+    right: max(23px, calc(env(safe-area-inset-right) + 7px));
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 162px);
+    width: 54px;
+    height: 54px;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+@media (max-height: 460px) {
+    .handbrake-btn {
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + 132px);
+        width: 46px;
+        height: 46px;
+    }
+
+    .light-quick-btn {
+        width: 46px;
+        height: 46px;
+    }
 }

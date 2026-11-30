@@ -1,9 +1,10 @@
 let ws = null;
 let gpIndex = null;
-const state = { t: 0, s: 0 };
+const state = { fwd: 0, rev: 0, s: 0, hb: 0 };
 const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 let aaPerCam = { sport: 'off', high: 'off' };
 let lastActiveHeadMode = 'on';
+let currentSpeedKmh = 0;
 
 const btnCfg = document.getElementById('btn-cfg');
 const settingsBox = document.getElementById('settings');
@@ -123,7 +124,6 @@ btnOpacityVal.addEventListener('mousedown', startOpacityPreview);
 btnOpacityVal.addEventListener('touchend', endOpacityPreview);
 btnOpacityVal.addEventListener('mouseup', endOpacityPreview);
 btnOpacityVal.addEventListener('change', endOpacityPreview);
-
 function toggleQuickLights() {
     if (headMode.value === 'off') {
         headMode.value = lastActiveHeadMode || 'on';
@@ -156,6 +156,7 @@ aaMode.addEventListener('change', () => {
     }
     applySettings();
 });
+
 function applySettings() {
     document.getElementById('gyroLbl').innerText = gyroVal.value;
     document.getElementById('steerMaxLbl').innerText = steerMaxVal.value;
@@ -167,20 +168,18 @@ function applySettings() {
     camImg.classList.add('aa-' + aaMode.value);
 
     if (speedMode.value === 'custom') {
-        customPowerRow.style.display = 'flex';
+        customPowerRow.classList.remove('slot-hidden');
         document.getElementById('val-mode').innerText = `CUSTOM (${customPwrVal.value}%)`;
     } else {
-        customPowerRow.style.display = 'none';
+        customPowerRow.classList.add('slot-hidden');
         const speedNames = { '100': 'SPORT', '65': 'DRIFT', '35': 'CHILL' };
         document.getElementById('val-mode').innerText = speedNames[speedMode.value] || 'SPORT';
     }
 
-    // Палитра неона остаётся на месте, но становится серой при Выкл или Мигалках
     const showNeonColor = (neonMode.value === 'static' || neonMode.value === 'breath' || neonMode.value === 'flow');
     neonColorRow.classList.toggle('disabled', !showNeonColor);
     neonColor.disabled = !showNeonColor;
 
-    // Палитра фар остаётся на месте, но становится серой при Выкл
     if (headMode.value !== 'off') {
         lastActiveHeadMode = headMode.value;
         headColorRow.classList.remove('disabled');
@@ -249,8 +248,9 @@ function updateInputMode() {
         modeLabel.innerText = '🎮 DS4';
         keyHints.style.display = 'flex';
         keyHints.innerHTML =
-            '<div class="hint-row"><kbd>R2</kbd> / <kbd>L2</kbd> <span>Газ и тормоз</span></div>' +
+            '<div class="hint-row"><kbd>R2</kbd> / <kbd>L2</kbd> <span>Газ и задний ход</span></div>' +
             '<div class="hint-row"><kbd>L-Stick</kbd> <span>Поворот руля</span></div>' +
+            '<div class="hint-row"><kbd>✕</kbd> <span>Ручник</span></div>' +
             '<div class="hint-row"><kbd>△</kbd> <span>Вкл / выкл фары</span></div>';
     } else if (isTouch) {
         touchUI.style.display = 'block';
@@ -261,7 +261,15 @@ function updateInputMode() {
         modeLabel.innerText = '⌨️ ПК';
         keyHints.style.display = 'flex';
         keyHints.innerHTML =
-            '<div class="hint-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑↓←→</kbd> <span>Движение</span></div>' +
+            '<div class="hint-move-box">' +
+            '<div class="hint-keys-stack">' +
+            '<div class="hint-key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>' +
+            '<div class="hint-alt-line"></div>' +
+            '<div class="hint-key-group"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></div>' +
+            '</div>' +
+            '<span class="hint-move-label">Движение</span>' +
+            '</div>' +
+            '<div class="hint-row"><kbd>Space</kbd> <span>Ручник</span></div>' +
             '<div class="hint-row"><kbd>L</kbd> <span>Вкл / выкл фары</span></div>';
     }
 }
@@ -274,14 +282,15 @@ function connectWS() {
     ws.onmessage = (e) => {
         const data = JSON.parse(e.data);
         if (data.bat !== undefined) document.getElementById('bat').innerText = `🔋 ${data.bat}%`;
+        if (data.spd !== undefined) currentSpeedKmh = Number(data.spd);
     };
     ws.onclose = () => setTimeout(connectWS, 1500);
 }
-
 const keys = {};
 window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'KeyL' && !e.repeat) toggleQuickLights();
+    if (e.code === 'Space') e.preventDefault();
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -307,8 +316,9 @@ function bindTouchBtn(id, prop, val) {
     el.addEventListener('touchend', release, { passive: false });
     el.addEventListener('touchcancel', release, { passive: false });
 }
-bindTouchBtn('btn-gas', 't', 100);
-bindTouchBtn('btn-brake', 't', -100);
+bindTouchBtn('btn-gas', 'fwd', 100);
+bindTouchBtn('btn-brake', 'rev', 45);
+bindTouchBtn('btn-handbrake', 'hb', 100);
 bindTouchBtn('btn-left', 's', -100);
 bindTouchBtn('btn-right', 's', 100);
 
@@ -373,32 +383,56 @@ setInterval(() => {
         if (gp) {
             const r2 = gp.buttons.at(7);
             const l2 = gp.buttons.at(6);
+            const cross = gp.buttons.at(0);
             const tri = gp.buttons.at(3);
             const lx = gp.axes.at(0) || 0;
-            const gas = r2 ? r2.value : 0;
-            const brake = l2 ? l2.value : 0;
-            const stick = Math.abs(lx) > 0.08 ? lx : 0;
-            state.t = Math.round((gas - brake) * 100);
-            state.s = Math.round(stick * 100);
+
+            state.fwd = r2 ? Math.round(r2.value * 100) : 0;
+            state.rev = l2 ? Math.round(l2.value * 45) : 0;
+            state.hb = (cross && cross.pressed) ? 100 : 0;
+            state.s = Math.round((Math.abs(lx) > 0.08 ? lx : 0) * 100);
 
             const triPressed = tri ? tri.pressed : false;
             if (triPressed && !lastTriangleState) toggleQuickLights();
             lastTriangleState = triPressed;
         }
     } else if (!isTouch) {
-        state.t = (keys['KeyW'] || keys['ArrowUp'] ? 100 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 100 : 0);
+        state.fwd = (keys['KeyW'] || keys['ArrowUp']) ? 100 : 0;
+        state.rev = (keys['KeyS'] || keys['ArrowDown']) ? 45 : 0;
+        state.hb = keys['Space'] ? 100 : 0;
         state.s = (keys['KeyD'] || keys['ArrowRight'] ? 100 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 100 : 0);
     }
 
     const maxPower = getActivePower() / 100;
-    const finalT = Math.round(state.t * maxPower);
+    let finalT = 0;
+    if (state.hb > 0 || (state.fwd > 0 && state.rev > 0)) {
+        finalT = 0;
+    } else if (state.fwd > 0) {
+        finalT = Math.round(state.fwd * maxPower);
+    } else if (state.rev > 0) {
+        finalT = -Math.round(state.rev * maxPower);
+    }
+    const activeBrake = (state.hb > 0 || (state.fwd > 0 && state.rev > 0)) ? 100 : 0;
     const maxAngle = Number(steerMaxVal.value);
 
-    document.getElementById('val-t').innerText = `${finalT}%`;
+    if (!ws || ws.readyState !== 1) {
+        if (activeBrake > 0) {
+            currentSpeedKmh *= 0.72;
+        } else if (finalT !== 0) {
+            const targetKmh = (Math.abs(finalT) / 100) * 14.5;
+            currentSpeedKmh += (targetKmh - currentSpeedKmh) * 0.07;
+        } else {
+            currentSpeedKmh *= 0.965;
+        }
+        if (currentSpeedKmh < 0.05) currentSpeedKmh = 0;
+    }
+
+    document.getElementById('val-spd').innerText = `${currentSpeedKmh.toFixed(1)} км/ч`;
+    document.getElementById('val-t').innerText = activeBrake > 0 ? 'ТОРМОЗ' : `${finalT}%`;
     document.getElementById('val-s').innerText = `${Math.round((state.s / 100) * maxAngle)}°`;
 
     if (ws && ws.readyState === 1) {
-        ws.send(JSON.stringify({ cmd: 'drv', t: finalT, s: state.s }));
+        ws.send(JSON.stringify({ cmd: 'drv', t: finalT, b: activeBrake, s: state.s }));
     }
 }, 20);
 

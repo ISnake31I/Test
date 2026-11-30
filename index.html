@@ -63,7 +63,7 @@
       </select>
     </div>
 
-    <div class="row" id="customPowerRow" style="display: none;">
+    <div class="row slot-hidden" id="customPowerRow">
       <span class="lbl">Своя мощь (<b id="customPwrLbl">80</b>%):</span>
       <input type="range" id="customPwrVal" min="10" max="100" step="5" value="80">
     </div>
@@ -122,7 +122,7 @@
     </div>
   </div>
 
-  <!-- Сенсорные кнопки для телефона (скрываются на ПК, с DS4 и при открытых настройках) -->
+  <!-- Сенсорные кнопки для телефона -->
   <div id="touch-ui">
     <!-- Игровая векторная кнопка фар -->
     <button type="button" class="t-btn light-quick-btn active" id="btn-lights" title="Фары">
@@ -135,6 +135,17 @@
       </svg>
     </button>
 
+    <!-- Кнопка ручника (над кнопкой заднего хода) -->
+    <button type="button" class="t-btn handbrake-btn" id="btn-handbrake" title="Ручник">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="7" />
+        <path d="M4 6.5a10 10 0 0 0 0 11" />
+        <path d="M20 6.5a10 10 0 0 1 0 11" />
+        <path d="M10.5 15V9h2.2a1.8 1.8 0 0 1 0 3.6h-2.2" />
+      </svg>
+    </button>
+
     <div class="ctrl-zone left-zone">
       <div id="arrows-box">
         <div class="t-btn" id="btn-left">◀</div>
@@ -143,13 +154,14 @@
       <div id="wheel"></div>
     </div>
     <div class="ctrl-zone right-zone">
-      <div class="t-btn" id="btn-brake">▼</div>
-      <div class="t-btn" id="btn-gas">▲</div>
+      <div class="t-btn" id="btn-brake" title="Назад">▼</div>
+      <div class="t-btn" id="btn-gas" title="Вперёд">▲</div>
     </div>
   </div>
 
   <!-- Нижняя строка телеметрии -->
   <div class="hud-bottom">
+    <span>СКОРОСТЬ: <b id="val-spd">0.0 км/ч</b></span>
     <span>ГАЗ: <b id="val-t">0%</b></span>
     <span>РУЛЬ: <b id="val-s">0°</b></span>
     <span>РЕЖИМ: <b id="val-mode">SPORT</b></span>
