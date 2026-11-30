@@ -1,13 +1,11 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SnakeDev // Supra GT-300 HUD</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
   <!-- Видеопоток с камеры Supra -->
@@ -28,6 +26,16 @@
       <button type="button" class="btn-icon" id="btn-cfg">⚙️ Настройки</button>
     </div>
   </div>
+
+  <!-- Иконка фар без кружочка в левом верхнем углу под плашкой SNAKEDEV -->
+  <button type="button" class="light-top-btn active" id="btn-lights" title="Фары (Клавиша L)">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 6H9a6 6 0 0 0 0 12h4c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/>
+      <line x1="18" y1="8" x2="22" y2="7"/>
+      <line x1="18" y1="12" x2="22" y2="12"/>
+      <line x1="18" y1="16" x2="22" y2="17"/>
+    </svg>
+  </button>
 
   <!-- Подсказка клавиш в левом верхнем углу (только на ПК и с DS4) -->
   <div id="key-hints"></div>
@@ -124,25 +132,13 @@
 
   <!-- Сенсорные кнопки для телефона -->
   <div id="touch-ui">
-    <!-- Игровая векторная кнопка фар -->
-    <button type="button" class="t-btn light-quick-btn active" id="btn-lights" title="Фары">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round">
-        <path d="M13 6H9a6 6 0 0 0 0 12h4c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z" />
-        <line x1="18" y1="8" x2="22" y2="7" />
-        <line x1="18" y1="12" x2="22" y2="12" />
-        <line x1="18" y1="16" x2="22" y2="17" />
-      </svg>
-    </button>
-
-    <!-- Кнопка ручника (над кнопкой заднего хода) -->
+    <!-- Кнопка ручника (над кнопкой газа) -->
     <button type="button" class="t-btn handbrake-btn" id="btn-handbrake" title="Ручник">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"
-        stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="7" />
-        <path d="M4 6.5a10 10 0 0 0 0 11" />
-        <path d="M20 6.5a10 10 0 0 1 0 11" />
-        <path d="M10.5 15V9h2.2a1.8 1.8 0 0 1 0 3.6h-2.2" />
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="7"/>
+        <path d="M4 6.5a10 10 0 0 0 0 11"/>
+        <path d="M20 6.5a10 10 0 0 1 0 11"/>
+        <path d="M10.5 15V9h2.2a1.8 1.8 0 0 1 0 3.6h-2.2"/>
       </svg>
     </button>
 
@@ -169,5 +165,4 @@
 
   <script src="app.js"></script>
 </body>
-
 </html>

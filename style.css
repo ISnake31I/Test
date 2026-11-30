@@ -142,10 +142,36 @@ html {
     filter: brightness(1.15);
 }
 
+/* Иконка фар без кружочка в левом верхнем углу */
+.light-top-btn {
+    position: fixed;
+    top: calc(max(12px, env(safe-area-inset-top)) + 44px);
+    left: max(16px, env(safe-area-inset-left));
+    background: none;
+    border: none;
+    padding: 4px;
+    color: rgba(255, 255, 255, 0.32);
+    cursor: pointer;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s, filter 0.15s, transform 0.1s;
+}
+
+.light-top-btn:active {
+    transform: scale(0.9);
+}
+
+.light-top-btn.active {
+    color: #fff;
+    filter: drop-shadow(0 0 8px var(--neon)) drop-shadow(0 0 14px var(--neon));
+}
+
 /* Подсказки управления в левом верхнем углу (ПК и DS4) */
 #key-hints {
     position: fixed;
-    top: calc(max(12px, env(safe-area-inset-top)) + 44px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 86px);
     left: max(12px, env(safe-area-inset-left));
     background: rgba(15, 15, 24, 0.55);
     backdrop-filter: blur(10px);
@@ -179,6 +205,41 @@ html {
     font-family: inherit;
 }
 
+.hint-move-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.hint-keys-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.hint-key-group {
+    display: flex;
+    gap: 4px;
+}
+
+.hint-key-group kbd {
+    min-width: 24px;
+    text-align: center;
+}
+
+.hint-alt-line {
+    height: 1.5px;
+    background: linear-gradient(90deg, #b53dff, rgba(255, 255, 255, 0.35));
+    margin: 2px 0;
+}
+
+.hint-move-label {
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+}
+
 /* Полупрозрачная адаптивная 2-колоночная панель настроек */
 #settings {
     position: fixed;
@@ -206,16 +267,18 @@ html {
     display: grid;
 }
 
-/* Когда двигаешь ползунок прозрачности кнопок — настройки почти исчезают, чтобы видеть кнопки */
 #settings.preview-opacity {
     opacity: 0.22;
 }
 
-/* На узких экранах (вертикальный телефон) панель настроек перестраивается в 1 колонку */
 @media (max-width: 540px) {
     #settings {
         width: min(320px, calc(100vw - 24px));
         grid-template-columns: 1fr;
+    }
+
+    .row.slot-hidden {
+        display: none;
     }
 }
 
@@ -224,6 +287,10 @@ html {
         width: 100%;
         justify-content: space-between;
         padding: 0 14px;
+    }
+
+    .light-top-btn {
+        top: calc(max(12px, env(safe-area-inset-top)) + 46px);
     }
 
     #settings {
@@ -238,6 +305,17 @@ html {
     min-height: 28px;
     gap: 8px;
     font-size: 12px;
+}
+
+.row.disabled {
+    opacity: 0.35;
+    filter: grayscale(1);
+    pointer-events: none;
+}
+
+.row.slot-hidden {
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .lbl {
@@ -279,7 +357,7 @@ input[type="color"] {
     cursor: pointer;
 }
 
-/* Сенсорное управление (скрывается при открытых настройках) */
+/* Сенсорное управление */
 #touch-ui {
     position: fixed;
     inset: 0;
@@ -296,11 +374,11 @@ input[type="color"] {
 
 .ctrl-zone {
     position: absolute;
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 68px);
+    bottom: calc(max(20px, env(safe-area-inset-bottom)) + 58px);
     pointer-events: auto;
     touch-action: none;
     display: flex;
-    gap: 14px;
+    gap: 12px;
 }
 
 .left-zone {
@@ -313,18 +391,18 @@ input[type="color"] {
 
 #arrows-box {
     display: flex;
-    gap: 14px;
+    gap: 12px;
     touch-action: none;
 }
 
 .t-btn {
-    width: 66px;
-    height: 66px;
+    width: 62px;
+    height: 62px;
     border-radius: 50%;
     background: var(--glass);
     border: 2px solid rgba(255, 255, 255, 0.25);
     color: #fff;
-    font-size: 20px;
+    font-size: 19px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -338,34 +416,23 @@ input[type="color"] {
     transform: scale(0.92);
 }
 
-/* Игровая кнопка фар — справа по вертикальному центру экрана */
-.light-quick-btn {
+/* Кнопка ручника (P) строго над кнопкой газа ▲ */
+.handbrake-btn {
     position: fixed;
-    right: max(18px, env(safe-area-inset-right));
-    top: 50%;
-    transform: translateY(-50%);
+    right: max(20px, calc(env(safe-area-inset-right) + 4px));
+    bottom: calc(max(20px, env(safe-area-inset-bottom)) + 138px);
     width: 52px;
     height: 52px;
     pointer-events: auto;
     cursor: pointer;
 }
 
-.light-quick-btn.pressed {
-    transform: translateY(-50%) scale(0.92);
-}
-
-.light-quick-btn.active {
-    border-color: var(--neon);
-    background: rgba(157, 0, 255, 0.28);
-    box-shadow: 0 0 16px var(--neon);
-}
-
 /* Спортивный 3-спицевый руль */
 #wheel {
-    width: 132px;
-    height: 132px;
+    width: 124px;
+    height: 124px;
     border-radius: 50%;
-    border: 11px solid #1b1b26;
+    border: 10px solid #1b1b26;
     outline: 2px solid var(--neon);
     background: radial-gradient(circle, rgba(20, 20, 30, 0.9) 26%, transparent 28%);
     box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9), 0 0 18px rgba(157, 0, 255, 0.35);
@@ -380,11 +447,11 @@ input[type="color"] {
 #wheel::before {
     content: '';
     position: absolute;
-    top: -11px;
+    top: -10px;
     left: 50%;
     transform: translateX(-50%);
     width: 10px;
-    height: 11px;
+    height: 10px;
     background: var(--neon);
     box-shadow: 0 0 8px var(--neon);
     border-radius: 2px;
@@ -393,8 +460,8 @@ input[type="color"] {
 
 #wheel::after {
     content: 'SD';
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: #14141e;
     border: 2px solid var(--neon);
@@ -412,7 +479,7 @@ input[type="color"] {
 .wheel-spoke-h {
     position: absolute;
     width: 100%;
-    height: 10px;
+    height: 9px;
     background: linear-gradient(90deg, #1b1b26, #2a2a3a, #1b1b26);
     top: 50%;
     transform: translateY(-50%);
@@ -421,7 +488,7 @@ input[type="color"] {
 
 .wheel-spoke-v {
     position: absolute;
-    width: 10px;
+    width: 9px;
     height: 50%;
     background: linear-gradient(180deg, #2a2a3a, #1b1b26);
     bottom: 0;
@@ -436,11 +503,11 @@ input[type="color"] {
     left: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 14px;
+    gap: 12px;
     background: var(--glass);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    padding: 6px 14px;
+    padding: 5px 14px;
     border-radius: 18px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     font-size: 11px;
@@ -454,13 +521,31 @@ input[type="color"] {
 
 @media (max-height: 460px) {
     .ctrl-zone {
-        bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px);
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 36px);
+        gap: 10px;
     }
 
-    .light-quick-btn {
-        bottom: calc(max(14px, env(safe-area-inset-bottom)) + 122px);
-        width: 46px;
-        height: 46px;
+    #arrows-box {
+        gap: 10px;
+    }
+
+    .t-btn {
+        width: 52px;
+        height: 52px;
+        font-size: 16px;
+    }
+
+    .handbrake-btn {
+        right: max(19px, calc(env(safe-area-inset-right) + 3px));
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 100px);
+        width: 44px;
+        height: 44px;
+    }
+
+    #wheel {
+        width: 108px;
+        height: 108px;
+        border-width: 9px;
     }
 
     #settings {
@@ -468,89 +553,5 @@ input[type="color"] {
         max-height: calc(100dvh - 56px);
         padding: 10px 12px;
         row-gap: 6px;
-    }
-}
-
-.row.disabled {
-    opacity: 0.35;
-    filter: grayscale(1);
-    pointer-events: none;
-}
-
-/* Двухуровневая карточка клавиш (WASD + разделитель + Стрелки и подпись по центру) */
-.hint-move-box {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.24);
-}
-
-.hint-keys-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.hint-key-group {
-    display: flex;
-    gap: 4px;
-}
-
-.hint-key-group kbd {
-    min-width: 24px;
-    text-align: center;
-}
-
-.hint-alt-line {
-    height: 1.5px;
-    background: linear-gradient(90deg, #b53dff, rgba(255, 255, 255, 0.35));
-    margin: 2px 0;
-}
-
-.hint-move-label {
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.92);
-}
-
-/* Неактивные пункты и пустой слот CUSTOM (не двигает соседей) */
-.row.disabled {
-    opacity: 0.35;
-    filter: grayscale(1);
-    pointer-events: none;
-}
-
-.row.slot-hidden {
-    visibility: hidden;
-    pointer-events: none;
-}
-
-@media (max-width: 540px) {
-    .row.slot-hidden {
-        display: none;
-    }
-}
-
-/* Кнопка ручника (P) — прямо над кнопкой газа ▲ и чуть выше */
-.handbrake-btn {
-    position: fixed;
-    right: max(23px, calc(env(safe-area-inset-right) + 7px));
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 162px);
-    width: 54px;
-    height: 54px;
-    pointer-events: auto;
-    cursor: pointer;
-}
-
-@media (max-height: 460px) {
-    .handbrake-btn {
-        bottom: calc(max(14px, env(safe-area-inset-bottom)) + 132px);
-        width: 46px;
-        height: 46px;
-    }
-
-    .light-quick-btn {
-        width: 46px;
-        height: 46px;
     }
 }

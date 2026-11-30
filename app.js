@@ -169,7 +169,7 @@ function applySettings() {
 
     if (speedMode.value === 'custom') {
         customPowerRow.classList.remove('slot-hidden');
-        document.getElementById('val-mode').innerText = `CUSTOM (${customPwrVal.value}%)`;
+        document.getElementById('val-mode').innerText = 'CUSTOM';
     } else {
         customPowerRow.classList.add('slot-hidden');
         const speedNames = { '100': 'SPORT', '65': 'DRIFT', '35': 'CHILL' };
